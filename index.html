@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Together Since Counter</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            /* Nền hộp tối hơn để chữ trắng nổi bật mà không cần hiệu ứng mờ */
+            --glass-bg: rgba(0, 0, 0, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --text-main: #ffffff;
+            --text-muted: #ffffff;
+            --accent-color: #ffb6c1;
+            /* Màu hồng cho trái tim */
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-main);
+            padding: 20px;
+            overflow: hidden;
+            position: relative;
+            background: #000;
+        }
+
+        /* Ảnh nền chính - Không có hiệu ứng mờ */
+        .bg-main {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('poster.jpg');
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: -1;
+            filter: brightness(0.8);
+        }
+
+        /* Lớp nền đen phía sau ảnh (trường hợp ảnh contain không khít màn hình) */
+        .bg-underlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: -2;
+        }
+
+        #hearts-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        .floating-heart {
+            position: absolute;
+            bottom: -50px;
+            fill: var(--accent-color);
+            /* Đổi sang màu hồng */
+            opacity: 0;
+            animation: floatUp var(--duration) linear infinite;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) translateX(0) rotate(0deg);
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 0.5;
+            }
+
+            90% {
+                opacity: 0.5;
+            }
+
+            100% {
+                transform: translateY(-110vh) translateX(var(--drift)) rotate(var(--rotation));
+                opacity: 0;
+            }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 320px;
+            position: relative;
+            z-index: 10;
+            margin-top: 5vh;
+        }
+
+        .unified-box {
+            background: var(--glass-bg);
+            border: 1.5px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .title {
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--text-main);
+            opacity: 0.9;
+        }
+
+        .counter-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            position: relative;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .counter-item {
+            position: relative;
+        }
+
+        .counter-item .number {
+            font-size: 1.6rem;
+            font-weight: 600;
+            display: block;
+            color: #ffffff;
+        }
+
+        .counter-item .label {
+            font-size: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #ffffff;
+            opacity: 0.8;
+            font-weight: 500;
+        }
+
+        .message-content-wrapper {
+            text-align: left;
+            line-height: 1.6;
+            min-height: 80px;
+        }
+
+        .full-message {
+            font-weight: 400;
+            font-size: 0.85rem;
+            color: #ffffff;
+            white-space: pre-wrap;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 2px;
+            height: 14px;
+            background-color: #ffffff;
+            margin-left: 2px;
+            animation: blink 0.8s infinite;
+            vertical-align: middle;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        .heart-icon {
+            color: #ff6b6b;
+            /* Giữ màu đỏ cho tim trong text hoặc đổi hồng tùy ý */
+            display: inline-block;
+            margin-left: 2px;
+            font-size: 0.9rem;
+            animation: heartbeat 1.5s ease-in-out infinite;
+        }
+
+        @keyframes heartbeat {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            15% {
+                transform: scale(1.3);
+            }
+
+            30% {
+                transform: scale(1);
+            }
+        }
+
+        @media (max-width: 360px) {
+            .container {
+                max-width: 290px;
+            }
+
+            .counter-item .number {
+                font-size: 1.4rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="bg-underlay"></div>
+    <div class="bg-main"></div>
+    <div id="hearts-container"></div>
+
+    <div class="container">
+        <div class="unified-box">
+            <div class="title">TOGETHER SINCE</div>
+
+            <div class="counter-grid">
+                <div class="counter-item">
+                    <span class="number" id="days">0</span>
+                    <span class="label">DAYS</span>
+                </div>
+                <div class="counter-item">
+                    <span class="number" id="hours">00</span>
+                    <span class="label">HRS</span>
+                </div>
+                <div class="counter-item">
+                    <span class="number" id="minutes">00</span>
+                    <span class="label">MIN</span>
+                </div>
+                <div class="counter-item">
+                    <span class="number" id="seconds">00</span>
+                    <span class="label">SEC</span>
+                </div>
+            </div>
+
+            <div class="message-content-wrapper">
+                <div class="full-message">
+                    <span id="typing-text"></span><span class="cursor" id="cursor"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Lưu ý: Tháng 10 trong JS là số 9 (0-11)
+        const startDate = new Date(2025, 9, 17, 22, 42, 0);
+
+        function updateCounter() {
+            const now = new Date();
+            const diff = now - startDate;
+            const absDiff = Math.abs(diff);
+
+            const d = Math.floor(absDiff / (1000 * 60 * 60 * 24));
+            const h = Math.floor((absDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const m = Math.floor((absDiff % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((absDiff % (1000 * 60)) / 1000);
+
+            const fmt = (n) => n.toString().padStart(2, '0');
+
+            const daysEl = document.getElementById('days');
+            const hoursEl = document.getElementById('hours');
+            const minsEl = document.getElementById('minutes');
+            const secsEl = document.getElementById('seconds');
+
+            if (daysEl) daysEl.innerText = d;
+            if (hoursEl) hoursEl.innerText = fmt(h);
+            if (minsEl) minsEl.innerText = fmt(m);
+            if (secsEl) secsEl.innerText = fmt(s);
+        }
+
+        function typeWriter(elementId, text, speed) {
+            if (!text) return;
+            let i = 0;
+            const element = document.getElementById(elementId);
+            if (!element) return;
+
+            function type() {
+                if (i < text.length) {
+                    const char = text.charAt(i);
+                    if (char === '♥') {
+                        element.innerHTML += '<span class="heart-icon">♥</span>';
+                    } else {
+                        element.innerHTML += char;
+                    }
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+
+        function createHeart() {
+            const container = document.getElementById('hearts-container');
+            if (!container) return;
+
+            const heart = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            heart.setAttribute("viewBox", "0 0 32 32");
+            heart.setAttribute("class", "floating-heart");
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", "M23.6,2c-3.3,0-6.2,2.7-7.6,5.6C14.7,4.7,11.7,2,8.4,2C3.8,2,0,5.8,0,10.4c0,9.4,16,21.6,16,21.6s16-12.2,16-21.6C32,5.8,28.2,2,23.6,2z");
+            heart.appendChild(path);
+
+            const size = Math.random() * 12 + 10;
+            const duration = Math.random() * 4 + 6;
+
+            heart.style.width = `${size}px`;
+            heart.style.left = `${Math.random() * 100}%`;
+            heart.style.setProperty('--duration', `${duration}s`);
+            heart.style.setProperty('--drift', `${(Math.random() - 0.5) * 180}px`);
+            heart.style.setProperty('--rotation', `${(Math.random() - 0.5) * 120}deg`);
+
+            container.appendChild(heart);
+            setTimeout(() => {
+                if (heart.parentNode) heart.remove();
+            }, duration * 1000);
+        }
+
+        window.onload = function () {
+            updateCounter();
+            setInterval(updateCounter, 1000);
+            setInterval(createHeart, 700);
+
+            const textContent = "Anh đã tìm thấy câu trả lời rùi đó! Mỗi ngày trôi qua với em đều là một món quà vì có anh. Cảm ơn iu nhó vì đã kiên nhẫn và đã yêu em. Mong rằng con số này sẽ ngày càng tăng. Iu anh thật nhiều, công chúa của em! ♥";
+
+            typeWriter("typing-text", textContent, 50);
+        };
+    </script>
+</body>
+
+</html>

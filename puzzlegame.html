@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Number Slider - Loved Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #f0f4f8;
+      background-image: linear-gradient(135deg, #BED1E8 0%, #CA9FB1 100%);
+      color: #4A5568;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .game-container {
+      max-width: 500px;
+      width: 95%;
+      text-align: center;
+    }
+
+    .grid-board {
+      display: grid;
+      gap: 6px;
+      background-color: #CA9FB1;
+      padding: 10px;
+      border-radius: 20px;
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+      margin: 20px auto;
+      position: relative;
+      width: 100%;
+      border: 4px solid white;
+      aspect-ratio: 1 / 1;
+      /* Giữ khung hình vuông */
+    }
+
+    .tile {
+      position: relative;
+      cursor: pointer;
+      border-radius: 12px;
+      background-color: #BED1E8;
+      overflow: hidden;
+      -webkit-user-select: none;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, background-position 0.2s ease;
+    }
+
+    .tile:hover {
+      filter: brightness(1.05);
+      transform: scale(1.02);
+    }
+
+    .tile.empty {
+      background-color: rgba(255, 255, 255, 0.3);
+      cursor: default;
+      background-image: none !important;
+    }
+
+    .btn-mode {
+      background-color: white;
+      color: #CA9FB1;
+      padding: 8px 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: bold;
+      transition: all 0.2s;
+      border: 2px solid transparent;
+    }
+
+    .btn-mode.active {
+      background-color: #FF91C0;
+      color: white;
+      box-shadow: 0 4px 10px rgba(255, 145, 192, 0.4);
+    }
+
+    .stats-panel {
+      background-color: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(5px);
+      border-radius: 18px;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 15px;
+      border: 2px solid white;
+    }
+
+    .win-modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      background: white;
+      padding: 35px;
+      border-radius: 30px;
+      border: 5px solid #FF91C0;
+      text-align: center;
+      z-index: 100;
+      visibility: hidden;
+      opacity: 0;
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      width: 320px;
+    }
+
+    .win-modal.show {
+      visibility: visible;
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(202, 159, 177, 0.6);
+      backdrop-filter: blur(4px);
+      z-index: 90;
+      display: none;
+    }
+
+    .primary-btn {
+      background-color: #FF91C0;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 12px;
+      font-weight: bold;
+      transition: all 0.2s;
+    }
+
+    /* Đã sửa lỗi Inline Style bằng cách chuyển mã màu vào đây */
+    .love {
+      color: #FFF8B2;
+    }
+
+    .primary-btn:hover {
+      background-color: #FFB7CF;
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="game-container">
+    <h1 class="text-4xl font-black mb-1 text-white drop-shadow-md">
+      Loved <span class="love">slider</span>
+    </h1>
+    <p class="text-white/80 text-sm mb-6 font-medium">Thử thách ghép tranh không số ✨</p>
+
+    <div class="flex justify-center gap-3 mb-6">
+      <button onclick="changeGrid(3)" id="btn-3" class="btn-mode">3x3</button>
+      <button onclick="changeGrid(4)" id="btn-4" class="btn-mode active">4x4</button>
+      <button onclick="changeGrid(5)" id="btn-5" class="btn-mode">5x5</button>
+    </div>
+
+    <div class="stats-panel">
+      <div class="flex items-center gap-2">
+        <span id="timer" class="font-mono text-xl text-[#FF91C0] font-bold">0:00</span>
+      </div>
+      <div class="text-[#CA9FB1] text-xs font-black uppercase tracking-wider">
+        Bước: <span id="moves" class="text-[#FF91C0] text-lg">0</span>
+      </div>
+      <button onclick="shuffleGame()" class="primary-btn text-sm">Bắt đầu</button>
+    </div>
+
+    <div id="board" class="grid-board"></div>
+
+    <p class="text-white/60 text-[10px] mt-4 font-bold uppercase tracking-widest">
+      Sử dụng phím mũi tên hoặc Click chuột
+    </p>
+  </div>
+
+  <div id="overlay" class="overlay"></div>
+  <div id="winModal" class="win-modal">
+    <div class="text-5xl mb-4">🌸</div>
+    <h2 class="text-3xl font-black text-[#FF91C0] mb-2">Giỏi qué!</h2>
+    <p class="mb-4 text-[#CA9FB1] font-medium">Anh iu hoàn thành bức tranh.</p>
+
+    <div class="bg-[#FFF8B2]/30 rounded-2xl p-4 mb-6 flex justify-around border-2 border-[#FFF8B2]">
+      <div>
+        <p class="text-[10px] text-[#CA9FB1] uppercase font-bold">Thời gian</p>
+        <p id="final-time" class="text-xl font-bold text-[#FF91C0]"></p>
+      </div>
+      <div class="w-px bg-[#CA9FB1]/20"></div>
+      <div>
+        <p class="text-[10px] text-[#CA9FB1] uppercase font-bold">Số bước</p>
+        <p id="final-moves" class="text-xl font-bold text-[#FF91C0]"></p>
+      </div>
+    </div>
+
+    <button onclick="closeWinModal()" class="primary-btn w-full py-4 text-lg shadow-lg">
+      Chơi lại nhé!
+    </button>
+  </div>
+
+  <script>
+    // Đảm bảo tên file ảnh này đúng với file bạn có trong máy
+    const USER_IMAGE_URL = 'picturelvoed.png';
+
+    let gridSize = 4;
+    let tiles = [];
+    let moves = 0;
+    let seconds = 0;
+    let timerInterval = null;
+    let gameStarted = false;
+    let isWinning = false;
+
+    const board = document.getElementById('board');
+    const movesEl = document.getElementById('moves');
+    const timerEl = document.getElementById('timer');
+    const winModal = document.getElementById('winModal');
+    const overlay = document.getElementById('overlay');
+
+    function init() {
+      // Đặt kích thước board ban đầu
+      updateBoardSize();
+      shuffleGame();
+
+      window.addEventListener('keydown', handleKeyDown);
+      window.addEventListener('resize', updateBoardSize);
+    }
+
+    function updateBoardSize() {
+      // Tính toán lại để board luôn vuông
+      const boardWidth = board.offsetWidth;
+      board.style.height = `${boardWidth}px`;
+      board.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+      board.style.gridTemplateRows = `repeat(${gridSize}, 1fr)`;
+    }
+
+    function drawTiles() {
+      board.innerHTML = '';
+      tiles.forEach((tileValue, index) => {
+        const tile = document.createElement('div');
+        tile.className = 'tile';
+
+        // Ô trống là ô có giá trị cuối cùng (gridSize^2 - 1)
+        if (tileValue === gridSize * gridSize - 1 && !isWinning) {
+          tile.classList.add('empty');
+        } else {
+          const row = Math.floor(tileValue / gridSize);
+          const col = tileValue % gridSize;
+
+          // Tính toán vị trí background ảnh
+          const posX = (col / (gridSize - 1)) * 100;
+          const posY = (row / (gridSize - 1)) * 100;
+
+          tile.style.backgroundImage = `url('${USER_IMAGE_URL}')`;
+          tile.style.backgroundSize = `${gridSize * 100}% ${gridSize * 100}%`;
+          tile.style.backgroundPosition = `${posX}% ${posY}%`;
+
+          tile.onclick = () => moveTile(index);
+        }
+        board.appendChild(tile);
+      });
+    }
+
+    function moveTile(index) {
+      if (isWinning) return;
+      const emptyIndex = tiles.indexOf(gridSize * gridSize - 1);
+      const row = Math.floor(index / gridSize);
+      const col = index % gridSize;
+      const emptyRow = Math.floor(emptyIndex / gridSize);
+      const emptyCol = emptyIndex % gridSize;
+
+      const isAdjacent = (Math.abs(row - emptyRow) === 1 && col === emptyCol) ||
+        (Math.abs(col - emptyCol) === 1 && row === emptyRow);
+
+      if (isAdjacent) {
+        [tiles[index], tiles[emptyIndex]] = [tiles[emptyIndex], tiles[index]];
+        moves++;
+        movesEl.innerText = moves;
+        if (!gameStarted) {
+          startTimer();
+          gameStarted = true;
+        }
+        drawTiles();
+        checkWin();
+      }
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      seconds = 0;
+      timerInterval = setInterval(() => {
+        seconds++;
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        timerEl.innerText = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+      }, 1000);
+    }
+
+    function shuffleGame() {
+      isWinning = false;
+      moves = 0;
+      movesEl.innerText = moves;
+      clearInterval(timerInterval);
+      timerEl.innerText = "0:00";
+      gameStarted = false;
+
+      // Khởi tạo mảng số thứ tự
+      tiles = Array.from({ length: gridSize * gridSize }, (_, i) => i);
+
+      // Thuật toán trộn đảm bảo giải được (Random walk)
+      let currentEmptyIndex = tiles.indexOf(gridSize * gridSize - 1);
+      let shuffleSteps = gridSize * gridSize * 30;
+
+      for (let i = 0; i < shuffleSteps; i++) {
+        const neighbors = [];
+        const row = Math.floor(currentEmptyIndex / gridSize);
+        const col = currentEmptyIndex % gridSize;
+
+        if (row > 0) neighbors.push(currentEmptyIndex - gridSize);
+        if (row < gridSize - 1) neighbors.push(currentEmptyIndex + gridSize);
+        if (col > 0) neighbors.push(currentEmptyIndex - 1);
+        if (col < gridSize - 1) neighbors.push(currentEmptyIndex + 1);
+
+        const randomNeighbor = neighbors[Math.floor(Math.random() * neighbors.length)];
+        [tiles[currentEmptyIndex], tiles[randomNeighbor]] = [tiles[randomNeighbor], tiles[currentEmptyIndex]];
+        currentEmptyIndex = randomNeighbor;
+      }
+      drawTiles();
+    }
+
+    function checkWin() {
+      const isSolved = tiles.every((val, i) => val === i);
+      if (isSolved && gameStarted) {
+        isWinning = true;
+        clearInterval(timerInterval);
+        drawTiles(); // Vẽ lại để hiện ô cuối cùng
+        setTimeout(showWinModal, 500);
+      }
+    }
+
+    function showWinModal() {
+      document.getElementById('final-time').innerText = timerEl.innerText;
+      document.getElementById('final-moves').innerText = moves;
+      overlay.style.display = 'block';
+      winModal.classList.add('show');
+    }
+
+    function closeWinModal() {
+      overlay.style.display = 'none';
+      winModal.classList.remove('show');
+      shuffleGame();
+    }
+
+    function changeGrid(size) {
+      gridSize = size;
+      document.querySelectorAll('.btn-mode').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(`btn-${size}`).classList.add('active');
+      updateBoardSize();
+      shuffleGame();
+    }
+
+    function handleKeyDown(e) {
+      if (isWinning) return;
+      const emptyIndex = tiles.indexOf(gridSize * gridSize - 1);
+      let targetIndex = -1;
+
+      // Logic di chuyển bằng phím mũi tên
+      if (e.key === 'ArrowUp' && Math.floor(emptyIndex / gridSize) < gridSize - 1) targetIndex = emptyIndex + gridSize;
+      else if (e.key === 'ArrowDown' && Math.floor(emptyIndex / gridSize) > 0) targetIndex = emptyIndex - gridSize;
+      else if (e.key === 'ArrowLeft' && emptyIndex % gridSize < gridSize - 1) targetIndex = emptyIndex + 1;
+      else if (e.key === 'ArrowRight' && emptyIndex % gridSize > 0) targetIndex = emptyIndex - 1;
+
+      if (targetIndex !== -1) moveTile(targetIndex);
+    }
+
+    // Khởi chạy game
+    window.onload = init;
+  </script>
+</body>
+
+</html>
